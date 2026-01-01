@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Antigravity Sub-Agent",
+  "version": "1.0",
+  "description": "Distributed Compute Node for the Antigravity Network",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "ws://localhost:8000/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

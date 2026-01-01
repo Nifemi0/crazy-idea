@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Antigravity Control Center</title>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .dashboard {
+            background-color: #1e293b;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            width: 400px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #38bdf8;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: #334155;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-dot {
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .running {
+            background-color: #4ade80;
+            box-shadow: 0 0 8px #4ade80;
+        }
+
+        .stopped {
+            background-color: #ef4444;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-green {
+            background-color: #22c55e;
+            color: white;
+        }
+
+        .btn-red {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .btn-green:hover {
+            background-color: #16a34a;
+        }
+
+        .btn-red:hover {
+            background-color: #dc2626;
+        }
+
+        input[type="number"] {
+            background: #0f172a;
+            border: 1px solid #475569;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            width: 60px;
+            text-align: center;
+        }
+
+        .log-area {
+            background: #000;
+            color: #0f0;
+            font-family: monospace;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.8rem;
+            height: 100px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard">
+        <h1>Antigravity Network</h1>
+
+        <!-- Queen Control -->
+        <div class="card">
+            <div>
+                <span id="queen-dot" class="status-dot stopped"></span>
+                <strong>Queen Node</strong>
+            </div>
+            <button id="queen-btn" class="btn-green" onclick="toggleQueen()">START</button>
+        </div>
+
+        <!-- Swarm Control -->
+        <div class="card">
+            <div>
+                <strong>Swarm Size</strong>
+                <div style="font-size: 0.8rem; color: #94a3b8;">Active Workers: <span id="worker-count">0</span></div>
+            </div>
+            <div style="display: flex; gap: 5px;">
+                <input type="number" id="swarm-input" value="0" min="0" max="50">
+                <button class="btn-green" onclick="scaleSwarm()">APPLY</button>
+            </div>
+        </div>
+
+        <!-- Logs -->
+        <div class="log-area" id="logs">
+            [System] Dashboard initialized...
+        </div>
+    </div>
+
+    <script>
+        let queenStatus = "STOPPED";
+
+        function log(msg) {
+            const logs = document.getElementById('logs');
+            logs.innerHTML += `<div>> ${msg}</div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        async function updateStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+
+                // Update Queen UI
+                queenStatus = data.queen_status;
+                const dot = document.getElementById('queen-dot');
+                const btn = document.getElementById('queen-btn');
+
+                if (queenStatus === "RUNNING") {
+                    dot.className = "status-dot running";
+                    btn.className = "btn-red";
+                    btn.innerText = "STOP";
+                } else {
+                    dot.className = "status-dot stopped";
+                    btn.className = "btn-green";
+                    btn.innerText = "START";
+                }
+
+                // Update Worker UI
+                document.getElementById('worker-count').innerText = data.worker_count;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function toggleQueen() {
+            if (queenStatus === "RUNNING") {
+                log("Stopping Queen...");
+                await fetch('/api/queen/stop', { method: 'POST' });
+            } else {
+                log("Starting Queen...");
+                await fetch('/api/queen/start', { method: 'POST' });
+            }
+            setTimeout(updateStatus, 500);
+        }
+
+        async function scaleSwarm() {
+            const count = document.getElementById('swarm-input').value;
+            log(`Scaling swarm to ${count}...`);
+            await fetch('/api/swarm/scale', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ count: count })
+            });
+            setTimeout(updateStatus, 1000);
+        }
+
+        setInterval(updateStatus, 1000);
+        updateStatus();
+    </script>
+</body>
+
+</html>
